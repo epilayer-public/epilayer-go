@@ -374,33 +374,13 @@ type Error struct {
 
 	// Errors Only on HTTP 422: one entry per invalid field or parameter of the request.
 	// `message` joins them as `<field>: <reason>; ...`.
-	Errors *[]struct {
-		// Loc Where the invalid value is, e.g. `["body", "cidr_v4"]`.
-		Loc *[]Error_Errors_Loc_Item `json:"loc,omitempty"`
-
-		// Msg What is wrong with the value.
-		Msg *string `json:"msg,omitempty"`
-
-		// Type The validation error type, e.g. `missing`.
-		Type *string `json:"type,omitempty"`
-	} `json:"errors,omitempty"`
+	Errors *[]ValidationErrorDetail `json:"errors,omitempty"`
 
 	// Message An explanation of what went wrong.
 	Message string `json:"message"`
 
 	// TraceId OpenTelemetry trace ID for locating this request in Jaeger.
 	TraceId *string `json:"trace_id"`
-}
-
-// ErrorErrorsLoc0 defines model for .
-type ErrorErrorsLoc0 = string
-
-// ErrorErrorsLoc1 defines model for .
-type ErrorErrorsLoc1 = int
-
-// Error_Errors_Loc_Item defines model for Error.Errors.Loc.Item.
-type Error_Errors_Loc_Item struct {
-	union json.RawMessage
 }
 
 // Filesystem defines model for Filesystem.
@@ -1047,16 +1027,7 @@ type QuotaExceededError struct {
 
 	// Errors Only on HTTP 422: one entry per invalid field or parameter of the request.
 	// `message` joins them as `<field>: <reason>; ...`.
-	Errors *[]struct {
-		// Loc Where the invalid value is, e.g. `["body", "cidr_v4"]`.
-		Loc *[]QuotaExceededError_Errors_Loc_Item `json:"loc,omitempty"`
-
-		// Msg What is wrong with the value.
-		Msg *string `json:"msg,omitempty"`
-
-		// Type The validation error type, e.g. `missing`.
-		Type *string `json:"type,omitempty"`
-	} `json:"errors,omitempty"`
+	Errors *[]ValidationErrorDetail `json:"errors,omitempty"`
 
 	// Message An explanation of what went wrong.
 	Message string `json:"message"`
@@ -1076,17 +1047,6 @@ type QuotaExceededError struct {
 
 	// TraceId OpenTelemetry trace ID for locating this request in Jaeger.
 	TraceId *string `json:"trace_id"`
-}
-
-// QuotaExceededErrorErrorsLoc0 defines model for .
-type QuotaExceededErrorErrorsLoc0 = string
-
-// QuotaExceededErrorErrorsLoc1 defines model for .
-type QuotaExceededErrorErrorsLoc1 = int
-
-// QuotaExceededError_Errors_Loc_Item defines model for QuotaExceededError.Errors.Loc.Item.
-type QuotaExceededError_Errors_Loc_Item struct {
-	union json.RawMessage
 }
 
 // Region The legacy region identifier. Deprecated, the Region follows from the API endpoint.
@@ -1274,6 +1234,29 @@ type UpdateNodePool struct {
 
 	// Name Name of the node pool, unique within its cluster.
 	Name *NodePoolName `json:"name,omitempty"`
+}
+
+// ValidationErrorDetail One invalid field or parameter of a request rejected with HTTP 422.
+type ValidationErrorDetail struct {
+	// Loc Where the invalid value is, e.g. `["body", "cidr_v4"]`.
+	Loc *[]ValidationErrorDetail_Loc_Item `json:"loc,omitempty"`
+
+	// Msg What is wrong with the value.
+	Msg *string `json:"msg,omitempty"`
+
+	// Type The validation error type, e.g. `missing`.
+	Type *string `json:"type,omitempty"`
+}
+
+// ValidationErrorDetailLoc0 defines model for .
+type ValidationErrorDetailLoc0 = string
+
+// ValidationErrorDetailLoc1 defines model for .
+type ValidationErrorDetailLoc1 = int
+
+// ValidationErrorDetail_Loc_Item defines model for ValidationErrorDetail.loc.Item.
+type ValidationErrorDetail_Loc_Item struct {
+	union json.RawMessage
 }
 
 // Volume defines model for Volume.
@@ -2202,68 +2185,6 @@ type CreateVolumeJSONRequestBody CreateVolumeJSONBody
 // UpdateVolumeJSONRequestBody defines body for UpdateVolume for application/json ContentType.
 type UpdateVolumeJSONRequestBody UpdateVolumeJSONBody
 
-// AsErrorErrorsLoc0 returns the union data inside the Error_Errors_Loc_Item as a ErrorErrorsLoc0
-func (t Error_Errors_Loc_Item) AsErrorErrorsLoc0() (ErrorErrorsLoc0, error) {
-	var body ErrorErrorsLoc0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromErrorErrorsLoc0 overwrites any union data inside the Error_Errors_Loc_Item as the provided ErrorErrorsLoc0
-func (t *Error_Errors_Loc_Item) FromErrorErrorsLoc0(v ErrorErrorsLoc0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeErrorErrorsLoc0 performs a merge with any union data inside the Error_Errors_Loc_Item, using the provided ErrorErrorsLoc0
-func (t *Error_Errors_Loc_Item) MergeErrorErrorsLoc0(v ErrorErrorsLoc0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsErrorErrorsLoc1 returns the union data inside the Error_Errors_Loc_Item as a ErrorErrorsLoc1
-func (t Error_Errors_Loc_Item) AsErrorErrorsLoc1() (ErrorErrorsLoc1, error) {
-	var body ErrorErrorsLoc1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromErrorErrorsLoc1 overwrites any union data inside the Error_Errors_Loc_Item as the provided ErrorErrorsLoc1
-func (t *Error_Errors_Loc_Item) FromErrorErrorsLoc1(v ErrorErrorsLoc1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeErrorErrorsLoc1 performs a merge with any union data inside the Error_Errors_Loc_Item, using the provided ErrorErrorsLoc1
-func (t *Error_Errors_Loc_Item) MergeErrorErrorsLoc1(v ErrorErrorsLoc1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t Error_Errors_Loc_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *Error_Errors_Loc_Item) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsInstanceUpdateSecurityGroupsList returns the union data inside the InstanceUpdateSecurityGroups as a InstanceUpdateSecurityGroupsList
 func (t InstanceUpdateSecurityGroups) AsInstanceUpdateSecurityGroupsList() (InstanceUpdateSecurityGroupsList, error) {
 	var body InstanceUpdateSecurityGroupsList
@@ -2440,22 +2361,22 @@ func (t *InstanceUpdateVolumes) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsQuotaExceededErrorErrorsLoc0 returns the union data inside the QuotaExceededError_Errors_Loc_Item as a QuotaExceededErrorErrorsLoc0
-func (t QuotaExceededError_Errors_Loc_Item) AsQuotaExceededErrorErrorsLoc0() (QuotaExceededErrorErrorsLoc0, error) {
-	var body QuotaExceededErrorErrorsLoc0
+// AsValidationErrorDetailLoc0 returns the union data inside the ValidationErrorDetail_Loc_Item as a ValidationErrorDetailLoc0
+func (t ValidationErrorDetail_Loc_Item) AsValidationErrorDetailLoc0() (ValidationErrorDetailLoc0, error) {
+	var body ValidationErrorDetailLoc0
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromQuotaExceededErrorErrorsLoc0 overwrites any union data inside the QuotaExceededError_Errors_Loc_Item as the provided QuotaExceededErrorErrorsLoc0
-func (t *QuotaExceededError_Errors_Loc_Item) FromQuotaExceededErrorErrorsLoc0(v QuotaExceededErrorErrorsLoc0) error {
+// FromValidationErrorDetailLoc0 overwrites any union data inside the ValidationErrorDetail_Loc_Item as the provided ValidationErrorDetailLoc0
+func (t *ValidationErrorDetail_Loc_Item) FromValidationErrorDetailLoc0(v ValidationErrorDetailLoc0) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeQuotaExceededErrorErrorsLoc0 performs a merge with any union data inside the QuotaExceededError_Errors_Loc_Item, using the provided QuotaExceededErrorErrorsLoc0
-func (t *QuotaExceededError_Errors_Loc_Item) MergeQuotaExceededErrorErrorsLoc0(v QuotaExceededErrorErrorsLoc0) error {
+// MergeValidationErrorDetailLoc0 performs a merge with any union data inside the ValidationErrorDetail_Loc_Item, using the provided ValidationErrorDetailLoc0
+func (t *ValidationErrorDetail_Loc_Item) MergeValidationErrorDetailLoc0(v ValidationErrorDetailLoc0) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -2466,22 +2387,22 @@ func (t *QuotaExceededError_Errors_Loc_Item) MergeQuotaExceededErrorErrorsLoc0(v
 	return err
 }
 
-// AsQuotaExceededErrorErrorsLoc1 returns the union data inside the QuotaExceededError_Errors_Loc_Item as a QuotaExceededErrorErrorsLoc1
-func (t QuotaExceededError_Errors_Loc_Item) AsQuotaExceededErrorErrorsLoc1() (QuotaExceededErrorErrorsLoc1, error) {
-	var body QuotaExceededErrorErrorsLoc1
+// AsValidationErrorDetailLoc1 returns the union data inside the ValidationErrorDetail_Loc_Item as a ValidationErrorDetailLoc1
+func (t ValidationErrorDetail_Loc_Item) AsValidationErrorDetailLoc1() (ValidationErrorDetailLoc1, error) {
+	var body ValidationErrorDetailLoc1
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromQuotaExceededErrorErrorsLoc1 overwrites any union data inside the QuotaExceededError_Errors_Loc_Item as the provided QuotaExceededErrorErrorsLoc1
-func (t *QuotaExceededError_Errors_Loc_Item) FromQuotaExceededErrorErrorsLoc1(v QuotaExceededErrorErrorsLoc1) error {
+// FromValidationErrorDetailLoc1 overwrites any union data inside the ValidationErrorDetail_Loc_Item as the provided ValidationErrorDetailLoc1
+func (t *ValidationErrorDetail_Loc_Item) FromValidationErrorDetailLoc1(v ValidationErrorDetailLoc1) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeQuotaExceededErrorErrorsLoc1 performs a merge with any union data inside the QuotaExceededError_Errors_Loc_Item, using the provided QuotaExceededErrorErrorsLoc1
-func (t *QuotaExceededError_Errors_Loc_Item) MergeQuotaExceededErrorErrorsLoc1(v QuotaExceededErrorErrorsLoc1) error {
+// MergeValidationErrorDetailLoc1 performs a merge with any union data inside the ValidationErrorDetail_Loc_Item, using the provided ValidationErrorDetailLoc1
+func (t *ValidationErrorDetail_Loc_Item) MergeValidationErrorDetailLoc1(v ValidationErrorDetailLoc1) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -2492,12 +2413,12 @@ func (t *QuotaExceededError_Errors_Loc_Item) MergeQuotaExceededErrorErrorsLoc1(v
 	return err
 }
 
-func (t QuotaExceededError_Errors_Loc_Item) MarshalJSON() ([]byte, error) {
+func (t ValidationErrorDetail_Loc_Item) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *QuotaExceededError_Errors_Loc_Item) UnmarshalJSON(b []byte) error {
+func (t *ValidationErrorDetail_Loc_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
