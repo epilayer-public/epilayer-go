@@ -372,6 +372,10 @@ type Error struct {
 	// Check the [developer documentation](https://developers.com/#error-codes) for more information on error codes.
 	Code string `json:"code"`
 
+	// Errors Only on HTTP 422: one entry per invalid field or parameter of the request.
+	// `message` joins them as `<field>: <reason>; ...`.
+	Errors *[]ValidationErrorDetail `json:"errors,omitempty"`
+
 	// Message An explanation of what went wrong.
 	Message string `json:"message"`
 
@@ -771,6 +775,16 @@ type KubernetesCluster struct {
 	// Network The network ID for the cluster.
 	Network *string `json:"network"`
 
+	// RegistryPulls Whether worker nodes pull images from the project's registry
+	// (`<registry host>/<project ID>/...`) without imagePullSecrets, using a read-only
+	// token of the cluster. Switching it on applies only to worker nodes created
+	// afterwards: replace existing worker nodes (e.g. with a new node pool) to apply it to
+	// them. Switching it off stops these pulls on every worker node at once.
+	// Has no effect until the project's registry is enabled. Switching it on also needs
+	// `registry:read` or `registry:write` (`403 Forbidden` without); switching it off
+	// needs only `k8s-clusters:write`.
+	RegistryPulls *KubernetesClusterRegistryPulls `json:"registry_pulls,omitempty"`
+
 	// Status The Kubernetes cluster status.
 	Status    KubernetesClusterStatus `json:"status"`
 	UpdatedAt Timestamp               `json:"updated_at"`
@@ -778,6 +792,16 @@ type KubernetesCluster struct {
 
 // KubernetesClusterDeployCsi Whether the CSI driver is deployed to this cluster.
 type KubernetesClusterDeployCsi = bool
+
+// KubernetesClusterRegistryPulls Whether worker nodes pull images from the project's registry
+// (`<registry host>/<project ID>/...`) without imagePullSecrets, using a read-only
+// token of the cluster. Switching it on applies only to worker nodes created
+// afterwards: replace existing worker nodes (e.g. with a new node pool) to apply it to
+// them. Switching it off stops these pulls on every worker node at once.
+// Has no effect until the project's registry is enabled. Switching it on also needs
+// `registry:read` or `registry:write` (`403 Forbidden` without); switching it off
+// needs only `k8s-clusters:write`.
+type KubernetesClusterRegistryPulls = bool
 
 // KubernetesClusterStatus The Kubernetes cluster status.
 type KubernetesClusterStatus string
@@ -1001,6 +1025,10 @@ type QuotaExceededError struct {
 	// Check the [developer documentation](https://developers.com/#error-codes) for more information on error codes.
 	Code string `json:"code"`
 
+	// Errors Only on HTTP 422: one entry per invalid field or parameter of the request.
+	// `message` joins them as `<field>: <reason>; ...`.
+	Errors *[]ValidationErrorDetail `json:"errors,omitempty"`
+
 	// Message An explanation of what went wrong.
 	Message string `json:"message"`
 	Quota   struct {
@@ -1206,6 +1234,29 @@ type UpdateNodePool struct {
 
 	// Name Name of the node pool, unique within its cluster.
 	Name *NodePoolName `json:"name,omitempty"`
+}
+
+// ValidationErrorDetail One invalid field or parameter of a request rejected with HTTP 422.
+type ValidationErrorDetail struct {
+	// Loc Where the invalid value is, e.g. `["body", "cidr_v4"]`.
+	Loc *[]ValidationErrorDetail_Loc_Item `json:"loc,omitempty"`
+
+	// Msg What is wrong with the value.
+	Msg *string `json:"msg,omitempty"`
+
+	// Type The validation error type, e.g. `missing`.
+	Type *string `json:"type,omitempty"`
+}
+
+// ValidationErrorDetailLoc0 defines model for .
+type ValidationErrorDetailLoc0 = string
+
+// ValidationErrorDetailLoc1 defines model for .
+type ValidationErrorDetailLoc1 = int
+
+// ValidationErrorDetail_Loc_Item defines model for ValidationErrorDetail.loc.Item.
+type ValidationErrorDetail_Loc_Item struct {
+	union json.RawMessage
 }
 
 // Volume defines model for Volume.
@@ -1764,7 +1815,8 @@ type CreateKubernetesClusterJSONBody struct {
 	Name string `json:"name"`
 
 	// Network The network ID for the cluster.
-	Network *string `json:"network"`
+	Network       string                          `json:"network"`
+	RegistryPulls *KubernetesClusterRegistryPulls `json:"registry_pulls,omitempty"`
 
 	// WorkerNodes Configuration for worker nodes to create alongside a Kubernetes cluster.
 	// They become a node pool named `default`.
@@ -1773,10 +1825,33 @@ type CreateKubernetesClusterJSONBody struct {
 	WorkerNodes *WorkerNodeConfig `json:"worker_nodes,omitempty"`
 }
 
+// PatchKubernetesClusterJSONBody defines parameters for PatchKubernetesCluster.
+type PatchKubernetesClusterJSONBody struct {
+	// Name Name for the cluster.
+	Name *string `json:"name,omitempty"`
+
+	// RegistryPulls Whether worker nodes pull images from the project's registry
+	// (`<registry host>/<project ID>/...`) without imagePullSecrets, using a read-only
+	// token of the cluster. Switching it on applies only to worker nodes created
+	// afterwards: replace existing worker nodes (e.g. with a new node pool) to apply it to
+	// them. Switching it off stops these pulls on every worker node at once.
+	// Has no effect until the project's registry is enabled. Switching it on also needs
+	// `registry:read` or `registry:write` (`403 Forbidden` without); switching it off
+	// needs only `k8s-clusters:write`.
+	RegistryPulls *KubernetesClusterRegistryPulls `json:"registry_pulls,omitempty"`
+}
+
 // UpdateKubernetesClusterJSONBody defines parameters for UpdateKubernetesCluster.
 type UpdateKubernetesClusterJSONBody struct {
-	// Network The network ID for the cluster.
+	// Name Name for the cluster. Unchanged when left out.
+	Name *string `json:"name,omitempty"`
+
+	// Network The network ID for the cluster. Immutable: must be the cluster's
+	// network when given.
 	Network *string `json:"network"`
+
+	// RegistryPulls Unchanged when left out.
+	RegistryPulls *KubernetesClusterRegistryPulls `json:"registry_pulls,omitempty"`
 }
 
 // ListNodePoolsParams defines parameters for ListNodePools.
@@ -1844,10 +1919,12 @@ type ListPrivateNetworksParams struct {
 
 // CreatePrivateNetworkJSONBody defines parameters for CreatePrivateNetwork.
 type CreatePrivateNetworkJSONBody struct {
-	// CidrV4 The IPv4 CIDR block for the private network.
+	// CidrV4 The IPv4 CIDR block for the private network, e.g. `10.0.0.0/24`.
+	// At least one of cidr_v4 and cidr_v6 is required.
 	CidrV4 *string `json:"cidr_v4,omitempty"`
 
-	// CidrV6 The IPv6 CIDR block for the private network.
+	// CidrV6 The IPv6 CIDR block for the private network, e.g. `fd00::/64`.
+	// At least one of cidr_v4 and cidr_v6 is required.
 	CidrV6 *string `json:"cidr_v6,omitempty"`
 
 	// Description The description set for the private network.
@@ -2059,6 +2136,9 @@ type CreateInstanceSnapshotJSONRequestBody CreateInstanceSnapshotJSONBody
 
 // CreateKubernetesClusterJSONRequestBody defines body for CreateKubernetesCluster for application/json ContentType.
 type CreateKubernetesClusterJSONRequestBody CreateKubernetesClusterJSONBody
+
+// PatchKubernetesClusterJSONRequestBody defines body for PatchKubernetesCluster for application/json ContentType.
+type PatchKubernetesClusterJSONRequestBody PatchKubernetesClusterJSONBody
 
 // UpdateKubernetesClusterJSONRequestBody defines body for UpdateKubernetesCluster for application/json ContentType.
 type UpdateKubernetesClusterJSONRequestBody UpdateKubernetesClusterJSONBody
@@ -2277,6 +2357,68 @@ func (t InstanceUpdateVolumes) MarshalJSON() ([]byte, error) {
 }
 
 func (t *InstanceUpdateVolumes) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsValidationErrorDetailLoc0 returns the union data inside the ValidationErrorDetail_Loc_Item as a ValidationErrorDetailLoc0
+func (t ValidationErrorDetail_Loc_Item) AsValidationErrorDetailLoc0() (ValidationErrorDetailLoc0, error) {
+	var body ValidationErrorDetailLoc0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromValidationErrorDetailLoc0 overwrites any union data inside the ValidationErrorDetail_Loc_Item as the provided ValidationErrorDetailLoc0
+func (t *ValidationErrorDetail_Loc_Item) FromValidationErrorDetailLoc0(v ValidationErrorDetailLoc0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeValidationErrorDetailLoc0 performs a merge with any union data inside the ValidationErrorDetail_Loc_Item, using the provided ValidationErrorDetailLoc0
+func (t *ValidationErrorDetail_Loc_Item) MergeValidationErrorDetailLoc0(v ValidationErrorDetailLoc0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsValidationErrorDetailLoc1 returns the union data inside the ValidationErrorDetail_Loc_Item as a ValidationErrorDetailLoc1
+func (t ValidationErrorDetail_Loc_Item) AsValidationErrorDetailLoc1() (ValidationErrorDetailLoc1, error) {
+	var body ValidationErrorDetailLoc1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromValidationErrorDetailLoc1 overwrites any union data inside the ValidationErrorDetail_Loc_Item as the provided ValidationErrorDetailLoc1
+func (t *ValidationErrorDetail_Loc_Item) FromValidationErrorDetailLoc1(v ValidationErrorDetailLoc1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeValidationErrorDetailLoc1 performs a merge with any union data inside the ValidationErrorDetail_Loc_Item, using the provided ValidationErrorDetailLoc1
+func (t *ValidationErrorDetail_Loc_Item) MergeValidationErrorDetailLoc1(v ValidationErrorDetailLoc1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ValidationErrorDetail_Loc_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ValidationErrorDetail_Loc_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

@@ -188,6 +188,11 @@ type ClientInterface interface {
 	// GetKubernetesCluster request
 	GetKubernetesCluster(ctx context.Context, clusterId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PatchKubernetesClusterWithBody request with any body
+	PatchKubernetesClusterWithBody(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PatchKubernetesCluster(ctx context.Context, clusterId string, body PatchKubernetesClusterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UpdateKubernetesClusterWithBody request with any body
 	UpdateKubernetesClusterWithBody(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -779,6 +784,30 @@ func (c *Client) DeleteKubernetesCluster(ctx context.Context, clusterId string, 
 
 func (c *Client) GetKubernetesCluster(ctx context.Context, clusterId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetKubernetesClusterRequest(c.Server, clusterId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchKubernetesClusterWithBody(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchKubernetesClusterRequestWithBody(c.Server, clusterId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchKubernetesCluster(ctx context.Context, clusterId string, body PatchKubernetesClusterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchKubernetesClusterRequest(c.Server, clusterId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2770,6 +2799,53 @@ func NewGetKubernetesClusterRequest(server string, clusterId string) (*http.Requ
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewPatchKubernetesClusterRequest calls the generic PatchKubernetesCluster builder with application/json body
+func NewPatchKubernetesClusterRequest(server string, clusterId string, body PatchKubernetesClusterJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchKubernetesClusterRequestWithBody(server, clusterId, "application/json", bodyReader)
+}
+
+// NewPatchKubernetesClusterRequestWithBody generates requests for PatchKubernetesCluster with any type of body
+func NewPatchKubernetesClusterRequestWithBody(server string, clusterId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "cluster_id", runtime.ParamLocationPath, clusterId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kubernetes-clusters/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -4926,6 +5002,11 @@ type ClientWithResponsesInterface interface {
 	// GetKubernetesClusterWithResponse request
 	GetKubernetesClusterWithResponse(ctx context.Context, clusterId string, reqEditors ...RequestEditorFn) (*GetKubernetesClusterResponse, error)
 
+	// PatchKubernetesClusterWithBodyWithResponse request with any body
+	PatchKubernetesClusterWithBodyWithResponse(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchKubernetesClusterResponse, error)
+
+	PatchKubernetesClusterWithResponse(ctx context.Context, clusterId string, body PatchKubernetesClusterJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchKubernetesClusterResponse, error)
+
 	// UpdateKubernetesClusterWithBodyWithResponse request with any body
 	UpdateKubernetesClusterWithBodyWithResponse(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateKubernetesClusterResponse, error)
 
@@ -5711,6 +5792,29 @@ func (r GetKubernetesClusterResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetKubernetesClusterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PatchKubernetesClusterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SingleKubernetesClusterResponse
+	JSONDefault  *ErrorResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchKubernetesClusterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchKubernetesClusterResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7095,6 +7199,23 @@ func (c *ClientWithResponses) GetKubernetesClusterWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseGetKubernetesClusterResponse(rsp)
+}
+
+// PatchKubernetesClusterWithBodyWithResponse request with arbitrary body returning *PatchKubernetesClusterResponse
+func (c *ClientWithResponses) PatchKubernetesClusterWithBodyWithResponse(ctx context.Context, clusterId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchKubernetesClusterResponse, error) {
+	rsp, err := c.PatchKubernetesClusterWithBody(ctx, clusterId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchKubernetesClusterResponse(rsp)
+}
+
+func (c *ClientWithResponses) PatchKubernetesClusterWithResponse(ctx context.Context, clusterId string, body PatchKubernetesClusterJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchKubernetesClusterResponse, error) {
+	rsp, err := c.PatchKubernetesCluster(ctx, clusterId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchKubernetesClusterResponse(rsp)
 }
 
 // UpdateKubernetesClusterWithBodyWithResponse request with arbitrary body returning *UpdateKubernetesClusterResponse
@@ -8505,6 +8626,39 @@ func ParseGetKubernetesClusterResponse(rsp *http.Response) (*GetKubernetesCluste
 	}
 
 	response := &GetKubernetesClusterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SingleKubernetesClusterResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchKubernetesClusterResponse parses an HTTP response from a PatchKubernetesClusterWithResponse call
+func ParsePatchKubernetesClusterResponse(rsp *http.Response) (*PatchKubernetesClusterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchKubernetesClusterResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
